@@ -27,7 +27,7 @@ export default function PreparationWorkspace({jobs,profile,selectJob,saveLetter}
  }
  async function saveDraft(){
   setError('');setBusy(true);
-  try{const letter=record.letter??draftLetter(job,profile);if(!letter.trim()||letter.length>10000)throw new Error('Enter a letter between 1 and 10,000 characters.');if(job.draft&&job.draft!==letter&&!confirm('Replace the existing application draft for this job?'))return;await saveLetter(job.id,letter);setNotice('Cover letter saved in the application queue.');}catch(e){setError(e.message);}finally{setBusy(false);}
+  try{const letter=record.letter??job.draft??'';if(!letter.trim()||letter.length>10000)throw new Error('Enter a letter between 1 and 10,000 characters.');if(job.draft&&job.draft!==letter&&!confirm('Replace the existing application draft for this job?'))return;await saveLetter(job.id,letter);setNotice('Cover letter saved in the application queue.');}catch(e){setError(e.message);}finally{setBusy(false);}
  }
  return <div className="preparation-workspace">
  {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert" role="status">{notice}</div>}
