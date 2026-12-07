@@ -8,13 +8,13 @@ public final class Matching {
  private Matching() {}
  private static Pattern pattern(String expression){return Pattern.compile(expression,Pattern.CASE_INSENSITIVE);}
  private static final Pattern SENIOR=pattern("\\b(senior|staff|principal|lead|manager|architect|director|head|sr|mid.level|experienced|ii|iii|iv)\\b");
- private static final Pattern ENTRY=pattern("\\b(junior|associate|entry.level|graduate|fresher|intern|internship|trainee|jr|new grad|early career|engineer i|developer i|designer i|sde[ -]?1|sde i)\\b");
+ private static final Pattern ENTRY=pattern("\\b(junior|associate|entry.level|graduate|fresher|intern|internship|trainee|jr|new grad|early careers?|engineer i|developer i|designer i|sde[ -]?1|sde i)\\b");
  private static final Pattern RELEVANT=pattern("\\b(java|spring boot|full[ -]?stack|front[ -]?end|back[ -]?end|software engineer|software development engineer|software developer|sde|web developer|ui[ /-]?ux|ux designer|ui designer|product designer|product design|interaction designer|user experience design|user interface design|design intern)\\b");
  private static final Pattern OUTSIDE=pattern("\\b(sdet|test engineer|in test|qa|quality assurance|sales|recruiter|devops|data engineer|machine learning|research engineer|security engineer|graphic design|motion design)\\b");
  private static final Pattern INDIA=pattern("\\b(india|hyderabad|bengaluru|bangalore|pune|chennai|mumbai|navi mumbai|delhi|new delhi|noida|gurugram|gurgaon|kolkata|ahmedabad|kochi|cochin|trivandrum|thiruvananthapuram|coimbatore|visakhapatnam|vizag|vijayawada|bhubaneswar|indore|jaipur|mysuru|mysore|nagpur|chandigarh)\\b");
  private static final Pattern GLOBAL_REMOTE=pattern("\\bremote\\b.*\\b(global(?:ly)?|worldwide|anywhere in the world)\\b|\\b(global(?:ly)?|worldwide)\\b.*\\bremote\\b");
  private static final Pattern YEARS=pattern("\\b(\\d{1,2})\\s*(?:\\+|[-–—]\\s*\\d{1,2}|to\\s*\\d{1,2})?\\s*(?:years?|yrs?)(?:\\s+of)?\\s+(?:[a-z-]+\\s+){0,4}experience\\b");
- private static final Pattern ENTRY_DESCRIPTION=pattern("\\b(freshers?|new grads?|recent graduates?|entry.level|no (?:prior |previous )?experience required|early career)\\b");
+ private static final Pattern ENTRY_DESCRIPTION=pattern("\\b(freshers?|new grads?|recent graduates?|entry.level|no (?:prior |previous )?experience required|early careers?)\\b");
  private static final Pattern SKILLS=pattern("\\b(java|spring boot|javascript|typescript|react|angular|html|css|figma|prototyping|wireframes?|usability|user research|postgresql|mysql)\\b");
  public static boolean eligibleLocation(String location){return INDIA.matcher(location).find()||GLOBAL_REMOTE.matcher(location).find();}
  public static boolean relevantTitle(String title){return RELEVANT.matcher(title).find()&&!SENIOR.matcher(title).find()&&!OUTSIDE.matcher(title).find();}
