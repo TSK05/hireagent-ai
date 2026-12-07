@@ -9,7 +9,7 @@ $('confirm').addEventListener('change',()=>{$('fill').disabled=!review||!$('conf
 async function active(){const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id||!tab.url)throw new Error('Open your employer application in the active tab.');return tab;}
 async function execute(tabId,args){const [result]=await chrome.scripting.executeScript({target:{tabId},func:inspectPage,args});if(!result?.result)throw new Error('Unable to inspect this page.');if(result.result.error)throw new Error(result.result.error);return result.result;}
 $('scan').addEventListener('click',async()=>{
- reset();$('scan').disabled=true;
+ reset();$('scan').disabled=true;$('packet').disabled=true;
  try{
   const raw=$('packet').value;if(raw.length>30000)throw new Error('Packet too large.');
   const packet=parsePacket(raw);const tab=await active();
@@ -26,17 +26,17 @@ $('scan').addEventListener('click',async()=>{
    const value=document.createElement('small');value.textContent=row.value;span.append(title,value);label.append(cb,span);$('fields').append(label);
   }
   $('preview').hidden=false;status(rows.length+' suggested fields. Select only the values you want to fill.');
- }catch(e){status(e.message||'Preview failed.');}finally{$('scan').disabled=false;}
+ }catch(e){status(e.message||'Preview failed.');}finally{$('scan').disabled=false;$('packet').disabled=false;}
 });
 $('fill').addEventListener('click',async()=>{
  if(!review||!$('confirm').checked)return;
  const chosen=Array.from($('fields').querySelectorAll('input:checked')).map(el=>review.rows[Number(el.dataset.index)]).filter(Boolean);
  if(!chosen.length){status('Select at least one field.');return;}
- const r=review;$('fill').disabled=true;$('scan').disabled=true;
+ const r=review;$('fill').disabled=true;$('scan').disabled=true;$('packet').disabled=true;$('confirm').disabled=true;
  try{
   const tab=await active();
   if(tab.id!==r.tabId||targetUrl(tab.url)!==r.target)throw new Error('The active page changed. Preview again.');
   const result=await execute(tab.id,[r.target,chosen]);
   reset();$('packet').value='';status(result.filled+' filled, '+result.skipped+' skipped. Review every value on the employer page. Upload your resume and submit manually.');
- }catch(e){reset();status(e.message||'Filling failed. Preview again.');}finally{$('scan').disabled=false;}
+ }catch(e){reset();status(e.message||'Filling failed. Preview again.');}finally{$('scan').disabled=false;$('packet').disabled=false;$('confirm').disabled=false;}
 });
