@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {PROFILE_FIELDS,FINAL_CHECKS,PROFILE_KEY,HISTORY_KEY,cleanProfile,applicationFields,reviewableJobs,submissionRecord,historyRows} from './assisted.js';
+import {PROFILE_FIELDS,FINAL_CHECKS,PROFILE_KEY,HISTORY_KEY,cleanProfile,applicationFields,reviewableJobs,submissionRecord,historyRows,autofillPacket} from './assisted.js';
 import {LABELS} from './logic.js';
 function read(key){try{const v=JSON.parse(localStorage.getItem(key)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}}
 function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
@@ -9,12 +9,13 @@ export default function AssistedWorkspace({jobs,markApplied,selectJob,online}){
  const [selected,setSelected]=useState(''),[checks,setChecks]=useState([]),[confirmed,setConfirmed]=useState(false);
  const [date,setDate]=useState(today),[method,setMethod]=useState('Employer website'),[notes,setNotes]=useState('');
  const [resume,setResume]=useState(null),[resumeUrl,setResumeUrl]=useState('');
+ const [target,setTarget]=useState(''),[includeLetter,setIncludeLetter]=useState(false);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
  const options=reviewableJobs(jobs);
  const job=options.find(j=>String(j.id)===selected)||options[0];
  const prep=job?read('hireagent.preparation.v1')[String(job.id)]||{}:{};
  const fields=applicationFields(profile);
- useEffect(()=>{setChecks([]);setConfirmed(false);setDate(today());setMethod('Employer website');setNotes('');},[job?.id]);
+ useEffect(()=>{setChecks([]);setConfirmed(false);setTarget('');setIncludeLetter(false);setDate(today());setMethod('Employer website');setNotes('');},[job?.id]);
  useEffect(()=>{if(!resume){setResumeUrl('');return;}const u=URL.createObjectURL(resume);setResumeUrl(u);return()=>URL.revokeObjectURL(u);},[resume]);
  function storeProfile(e){e.preventDefault();setError('');try{const next=cleanProfile(edit);localStorage.setItem(PROFILE_KEY,JSON.stringify(next));setProfile(next);setEdit(next);setNotice('Applicant profile saved in this browser.');}catch(e){setError(e.message);}}
  async function copy(v){setError('');try{await navigator.clipboard.writeText(v);setNotice('Copied. Paste into the employer form yourself.');}catch{setError('Clipboard unavailable; select the displayed text and copy manually.');}}
@@ -39,11 +40,16 @@ export default function AssistedWorkspace({jobs,markApplied,selectJob,online}){
  <label>Resume file<input type="file" accept=".pdf,.docx" onChange={e=>{const f=e.target.files?.[0];if(f&&(!/\.(pdf|docx)$/i.test(f.name)||f.size>10*1024*1024)){setError('Choose a PDF or DOCX up to 10 MB.');e.target.value='';setResume(null);return;}setResume(f||null);}}/></label>
  {resume&&<p>{resume.name} · {Math.ceil(resume.size/1024)} KB {resumeUrl&&<a href={resumeUrl} download={resume.name}>Download selected copy</a>}</p>}
  </section>
- <section className="panel form bulk-import"><h2>Application form assistant</h2><p>Copy saved answers individually into the employer website. No cross-site autofill or automated submission is performed.</p>
+ <section className="panel form bulk-import"><h2>Application form assistant</h2><p>Copy saved answers individually, or export a private packet for the optional Chrome extension. HireAgent never submits automatically.</p>
  {!job?<p>No reviewable jobs available. Import or discover a job first.</p>:<>
  <label>Job<select disabled={busy} value={String(job.id)} onChange={e=>{setSelected(e.target.value);setNotice('');}}>{options.map(j=><option key={j.id} value={j.id}>{j.title} — {j.company}</option>)}</select></label>
  <div className="actions"><a className="link" href={job.url} target="_blank" rel="noreferrer">Open employer listing ↗</a><button onClick={()=>selectJob(job)}>Open application queue</button></div>
  {fields.map(f=><div className="copy-field" key={f.key}><div><strong>{f.label}</strong><p>{f.value||'Not provided — confirm yourself'}</p></div><button disabled={!f.value} onClick={()=>copy(f.value)}>Copy</button></div>)}
+ <h2>V7 browser autofill</h2><p>Install the optional extension from the repository's extension folder. Open and verify the employer application page first. The packet is private: it contains only approved basic contact/profile fields and an optional reviewed letter. Sensitive questions, screening answers, resume upload and Submit remain manual.</p>
+ <label>Exact employer form URL<input type="url" value={target||job.url} onChange={e=>setTarget(e.target.value)}/></label>
+ <label className="prep-check"><input type="checkbox" checked={includeLetter} onChange={e=>setIncludeLetter(e.target.checked)}/>Include the reviewed cover letter (optional)</label>
+ <button disabled={!!records[String(job.id)]} onClick={async()=>{setError('');try{if(records[String(job.id)])throw new Error('A submission is already recorded for this job.');const packet=autofillPacket(job,profile,target||job.url,prep.letter||job.draft,includeLetter);await navigator.clipboard.writeText(packet);setNotice('Private packet copied. Paste only into the HireAgent extension on the approved employer page.');}catch(e){setError(e.message);}}}>Copy private autofill packet</button>
+ {records[String(job.id)]&&<p>A submission is already recorded. Check your application history before proceeding.</p>}
  <h2>Prepared cover letter and screening answers</h2>
  {(prep.letter||job.draft)?<div className="copy-field"><p className="answer-preview">{prep.letter||job.draft}</p><button onClick={()=>copy(prep.letter||job.draft)}>Copy letter</button></div>:<p>Prepare and save a cover letter in the Prepare tab first.</p>}
  {(prep.questions||[]).map((q,i)=>prep.answers?.[i]&&<div className="copy-field" key={i}><div><strong>{q}</strong><p className="answer-preview">{prep.answers[i]}</p></div><button onClick={()=>copy(prep.answers[i])}>Copy answer</button></div>)}
