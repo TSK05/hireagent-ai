@@ -69,6 +69,16 @@ After completing and successfully submitting the employer form yourself, verify 
 
 No cross-site autofill, automatic application, external submission, paid API, new dependency or database migration. Applicant information, drafts and history in browser storage are not encrypted; use only your own local device. Do not commit private information or resume files to GitHub. Existing V1–V5 features remain available.
 
+## V7 optional Chrome autofill extension
+
+The extension is an unpacked Manifest V3 Chrome extension. It uses activeTab and scripting only; no permanent host permissions, network calls, background job, or storage. Use a supported Chrome installation (Safari cannot load it as-is). In chrome://extensions enable Developer mode, select Load unpacked, and choose the repository's extension directory. Review the code and permissions before enabling it.
+
+Open the HireAgent dashboard in Chrome, Apply, and save your applicant profile (including explicit given and family names if needed). Select a reviewable job and open the original listing. If the employer redirects to a different application form, manually verify its HTTPS URL and enter that exact URL in the Apply page. Copy private autofill packet, optionally including a reviewed cover letter. In the employer tab open the extension, paste the packet and click Preview fields. Select only approved fields, confirm, and click Fill selected fields. Review the result. Upload the resume, answer screening and eligibility questions, and submit yourself. Then return to Apply to record the confirmed submission.
+
+The packet uses an exact HTTPS URL (fragment ignored), not broad host matching. Only visible, empty, recognized text inputs in a top-level form are supported; existing values, password forms, ambiguous duplicate labels, hidden fields, select elements, consent, CAPTCHAs, file uploads and sensitive questions are not filled. No guarantee for dynamic forms, iframe/shadow DOM, or every employer site. The extension's popup keeps the packet in memory only; the system clipboard may retain copied information. Clear it after use. A saved submission blocks export for that job, but duplicate applications on external services cannot be reliably detected. Existing V6 manual copy tools remain available.
+
+To test the mapping logic: node --test extension/mapping.test.mjs. Live employer compatibility must be tested manually. Do not use autofill on sites that prohibit it.
+
 ## Free discovery
 
 The backend can import public job listings via Greenhouse's read-only Job Board API. Find the employer's real public board token from its careers site, then set `GREENHOUSE_BOARDS=token1,token2` in `.env` (no more than 50 boards are used). Restart the backend with that environment loaded. Click Discover jobs or leave it running at 08:00 Asia/Kolkata for the scheduled run. The automated import caps new Greenhouse jobs at 10 per local calendar day for one running backend process. It does not run when your laptop/backend is off. The default configuration has **no boards** and returns a clear message; there are no fake sample jobs.
