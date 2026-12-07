@@ -33,8 +33,10 @@ export function entryFit(job){
  const title=String(job.title||'').toLowerCase(),desc=String(job.description||'').replace(/<[^>]*>/g,' ').toLowerCase();
  const relevant=/\b(java|software|frontend|front.end|full.stack|backend|back.end|web developer|ui|ux|product design|interaction design|application developer|sde)\b/.test(title);
  const senior=/\b(senior|sr|staff|principal|lead|manager|architect|director|head|sde\s*[234]|engineer\s*(?:ii|iii|iv|[234])|e[3456])\b/.test(title);
- const more=/(?:\b[2-9]|\b1[0-9])\s*(?:\+|–|-|to)?\s*(?:[0-9]+\s*)?(?:years?|yrs?)\s*(?:of\s+)?(?:relevant\s+|professional\s+|work\s+)?experience/.test(desc);
- const early=/\b(intern(?:ship)?|junior|graduate|fresher|entry.level|early.careers?|trainee|new grad)\b/.test(title)||/\b(?:0\s*[-–to]+\s*1|0\s*[-–to]+\s*2|0\s*[-–to]+\s*1|1)\s*(?:years?|yrs?)\s*(?:of\s+)?experience\b/.test(desc);
+ const experience=Array.from(desc.matchAll(/\b(\d{1,2})\s*(?:[-–]\s*(\d{1,2})|\s+to\s+(\d{1,2})|\+)?\s*(?:years?|yrs?)\s*(?:of\s+)?(?:relevant\s+|professional\s+|work\s+)?experience\b/g));
+ const more=experience.some(m=>Number(m[1])>=2);
+ const entryYears=experience.some(m=>Number(m[1])<=1);
+ const early=/\b(intern(?:ship)?|junior|graduate|fresher|entry.level|early.careers?|trainee|new grad)\b/.test(title)||entryYears;
  if(!relevant||senior||more)return {kind:'low',reason:!relevant?'Outside target roles':senior?'Senior-level title':'Possible 2+ years requirement'};
  return early?{kind:'entry',reason:'Entry-level signal; verify eligibility'}:{kind:'unknown',reason:'Experience requirement unclear'};
 }
