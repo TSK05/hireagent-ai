@@ -35,6 +35,14 @@ Open http://localhost:5173. The Vite development proxy sends `/api` to the backe
 3. Jobs → select the job, review its requirements, and use **Draft template** or **Copy AI prompt** to paste into your existing ChatGPT subscription. The template is deterministic, not an LLM. Review and edit the output before saving.
 4. Open the original listing to apply yourself. Only mark Applied after actual submission. Update Interview/Rejected manually.
 
+## V3 local workflow
+
+In Jobs, select a listing to view resume skill overlap. This is a local browser keyword comparison, not a hiring prediction or eligibility check. The draft template highlights skills mentioned in both the approved facts and the listing. No facts are sent to a third-party API.
+
+In Add job, paste a JSON array of up to 50 verified listings with title, company, location, url and optional description. All rows are validated in the browser first, then saved individually through the existing API. Duplicate links are skipped and partial failures are reported. No applications are submitted. The known unsubmitted manual example listing at https://example.com/jobs/test can be removed after confirmation; actual job records are not deletable through this control.
+
+To update from V2, stop both servers, run git pull --ff-only origin main, run npm install in frontend, and restart both services. Run npm audit to check the installed dependency tree. The Vite version is on the 6.4 security patch line; this does not guarantee zero advisories.
+
 ## Free discovery
 
 The backend can import public job listings via Greenhouse's read-only Job Board API. Find the employer's real public board token from its careers site, then set `GREENHOUSE_BOARDS=token1,token2` in `.env` (no more than 50 boards are used). Restart the backend with that environment loaded. Click Discover jobs or leave it running at 08:00 Asia/Kolkata for the scheduled run. The automated import caps new Greenhouse jobs at 10 per local calendar day for one running backend process. It does not run when your laptop/backend is off. The default configuration has **no boards** and returns a clear message; there are no fake sample jobs.
@@ -42,6 +50,8 @@ The backend can import public job listings via Greenhouse's read-only Job Board 
 Greenhouse docs: https://docs.greenhouse.io/job-board.html
 
 Discovery filters relevant titles, major Indian cities and explicitly global remote locations. It recognizes common entry-level title and description signals, rejects common senior titles and numeric experience requirements of two or more years, and reports counts scanned, matched, rejected, duplicate and unverified. A relevant listing with missing experience evidence can enter the review queue; it is not verified eligible. The score is a heuristic, not a hiring probability. Boards are fetched sequentially; configure a modest number for faster scans. It cannot reliably establish exact experience, sponsorship, salary, posting age or current eligibility. Recheck every job on its original page. Imported job source is the board token, not a validated legal employer name. Existing links are deduplicated by normalized HTTPS URL; equivalent URLs with different query parameters may still be duplicated. Stored listings are not automatically expired. LinkedIn, Indeed and Naukri are **manual link import only**; use your separate ChatGPT HireAgent daily report to source links. No logged-in scraping, automated application submission, paid TinyFish runs, Gmail sync, or automatic synchronization with ChatGPT is implemented.
+
+Additional public employer boards to consider: smartsheet, instead, bitgo, cloudsek. Their public board pages exist, but check every listing and the discovery report; actual entry-level openings vary. Add tokens to your existing .env rather than replacing database settings.
 
 ## Architecture
 
