@@ -53,6 +53,14 @@ Gmail read-only is a restricted scope. The search is limited to the first 25 rec
 
 This remains a local-only prototype. Keep it on loopback. The browser reminder records and resume facts are not encrypted by the app. No Google OAuth credentials or user data are bundled in the repository.
 
+## V5 application preparation
+
+Open Prepare to see the review queue ranked using the stored role-match score and approved-resume keyword overlap (60% and 40% when both exist). Scores are heuristics, not probabilities. Test listings and already applied, interviewed, rejected or skipped jobs are excluded. Always verify the original listing and eligibility.
+
+Choose a job to review matching resume evidence, generate/edit a cover letter, and save it to the existing application queue. Screening questions, answer drafts and a pre-application checklist are saved in browser localStorage. Suggestions quote relevant approved facts rather than making up qualifications. Salary, availability, experience duration and work authorization require user confirmation. The checklist does not change application status.
+
+For AI-assisted writing, Copy complete AI prompt and manually paste into ChatGPT if you choose to share the included approved facts, job description and screening questions. Paste reviewed answers back into Prepare. There is no integrated model, API key, automatic external transmission, or submission. No new dependency or database migration is needed. Existing recruiter features are unchanged.
+
 ## Free discovery
 
 The backend can import public job listings via Greenhouse's read-only Job Board API. Find the employer's real public board token from its careers site, then set `GREENHOUSE_BOARDS=token1,token2` in `.env` (no more than 50 boards are used). Restart the backend with that environment loaded. Click Discover jobs or leave it running at 08:00 Asia/Kolkata for the scheduled run. The automated import caps new Greenhouse jobs at 10 per local calendar day for one running backend process. It does not run when your laptop/backend is off. The default configuration has **no boards** and returns a clear message; there are no fake sample jobs.
