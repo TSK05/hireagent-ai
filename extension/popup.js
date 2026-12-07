@@ -5,6 +5,17 @@ let review=null;
 function status(s){$('status').textContent=s;}
 function reset(){review=null;$('preview').hidden=true;$('confirm').checked=false;$('fill').disabled=true;$('fields').replaceChildren();}
 $('packet').addEventListener('input',reset);
+$('paste').addEventListener('click',async()=>{
+ if($('scan').disabled)return;
+ reset();
+ try{
+  if(!navigator.clipboard?.readText)throw new Error('Clipboard reading unavailable');
+  const raw=await navigator.clipboard.readText();
+  if(raw.length>30000)throw new Error('Packet too large');
+  parsePacket(raw);
+  $('packet').value=raw;status('Packet loaded. Click Preview fields.');
+ }catch{status('Clipboard access unavailable or invalid packet. Copy the private packet in HireAgent, then paste with Command + V.');}
+});
 $('confirm').addEventListener('change',()=>{$('fill').disabled=!review||!$('confirm').checked;});
 async function active(){const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id||!tab.url)throw new Error('Open your employer application in the active tab.');return tab;}
 async function execute(tabId,args){const [result]=await chrome.scripting.executeScript({target:{tabId},func:inspectPage,args});if(!result?.result)throw new Error('Unable to inspect this page.');if(result.result.error)throw new Error(result.result.error);return result.result;}
