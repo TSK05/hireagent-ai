@@ -61,6 +61,14 @@ Choose a job to review matching resume evidence, generate/edit a cover letter, a
 
 For AI-assisted writing, Copy complete AI prompt and manually paste into ChatGPT if you choose to share the included approved facts, job description and screening questions. Paste reviewed answers back into Prepare. There is no integrated model, API key, automatic external transmission, or submission. No new dependency or database migration is needed. Existing recruiter features are unchanged.
 
+## V6 assisted applications
+
+Open Apply in the sidebar. Enter reusable applicant details and save them locally. Select your approved PDF or DOCX (up to 10 MB) from your computer; the file stays in memory until you leave Apply and is never uploaded by HireAgent. Copy individual approved fields and reviewed cover-letter/screening drafts into the employer's form manually, and choose the actual resume file there.
+
+After completing and successfully submitting the employer form yourself, verify the checklist, provide the actual submission date and explicitly confirm that it was submitted. Record confirmed application updates the existing job status to APPLIED. Date, method and optional notes remain in browser storage; past jobs without an explicit record display an unknown submission date. If local storage fails after a successful status update, the status remains recorded and the app reports the missing local date.
+
+No cross-site autofill, automatic application, external submission, paid API, new dependency or database migration. Applicant information, drafts and history in browser storage are not encrypted; use only your own local device. Do not commit private information or resume files to GitHub. Existing V1–V5 features remain available.
+
 ## Free discovery
 
 The backend can import public job listings via Greenhouse's read-only Job Board API. Find the employer's real public board token from its careers site, then set `GREENHOUSE_BOARDS=token1,token2` in `.env` (no more than 50 boards are used). Restart the backend with that environment loaded. Click Discover jobs or leave it running at 08:00 Asia/Kolkata for the scheduled run. The automated import caps new Greenhouse jobs at 10 per local calendar day for one running backend process. It does not run when your laptop/backend is off. The default configuration has **no boards** and returns a clear message; there are no fake sample jobs.
