@@ -1,0 +1,109 @@
+# HireAgent AI
+
+A local-first, single-user job application assistant. Review jobs, save cover-letter drafts and manually track submissions. React + Spring Boot + PostgreSQL. No paid AI API or browser automation is invoked by the app. **MVP, not a public production service.**
+
+## Quick start (macOS / Linux)
+
+Prerequisites: Java 21, Maven 3.9+, Node.js 22, Docker with Compose (or a local PostgreSQL 17 instance), Git. Install these using official downloads or your package manager; use a free local container runtime or Docker Desktop if eligible under its license.
+
+In the project root:
+
+```bash
+cp .env.example .env
+# Edit .env, replace POSTGRES_PASSWORD with a unique local password.
+# Keep other values unless you need to customize them.
+docker compose up -d db
+set -a; source .env; set +a
+cd backend
+mvn spring-boot:run
+```
+
+In a second terminal from the project root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The Vite development proxy sends `/api` to the backend at 127.0.0.1:8080. Both services bind to loopback, not the public network. If using an existing PostgreSQL instance, create the database and user manually with the same settings and skip `docker compose up`. The database is migrated by Flyway on first startup. Do not use the example password for real data.
+
+## Your first application
+
+1. Settings → paste approved resume facts (do not include sensitive IDs; the resume itself is not bundled).
+2. Add job → enter title, company, location, verified HTTPS application link and description.
+3. Jobs → select the job, review its requirements, and use **Draft template** or **Copy AI prompt** to paste into your existing ChatGPT subscription. The template is deterministic, not an LLM. Review and edit the output before saving.
+4. Open the original listing to apply yourself. Only mark Applied after actual submission. Update Interview/Rejected manually.
+
+## Free discovery
+
+The backend can import public job listings via Greenhouse's read-only Job Board API. Find the employer's real public board token from its careers site, then set `GREENHOUSE_BOARDS=token1,token2` in `.env` (no more than ten boards are used). Restart the backend with that environment loaded. Click Discover jobs or leave it running at 08:00 Asia/Kolkata for the scheduled run. The automated import caps new Greenhouse jobs at 10 per local calendar day for one running backend process. It does not run when your laptop/backend is off. The default configuration has **no boards** and returns a clear message; there are no fake sample jobs.
+
+Greenhouse docs: https://docs.greenhouse.io/job-board.html
+
+Discovery filters for relevant role names and India locations and uses a simple keyword heuristic. It cannot reliably establish exact experience, sponsorship, salary, posting age or current eligibility. Recheck every job on its original page. Imported job source is the board token, not a validated legal employer name. Existing links are deduplicated by normalized HTTPS URL; equivalent URLs with different query parameters may still be duplicated. Stored listings are not automatically expired. LinkedIn, Indeed and Naukri are **manual link import only**; use your separate ChatGPT HireAgent daily report to source links. No logged-in scraping, automated application submission, paid TinyFish runs, Gmail sync, or automatic synchronization with ChatGPT is implemented.
+
+## Architecture
+
+```
+React dashboard -> Vite /api proxy -> Spring MVC controllers
+                                      |-> JobStore (JdbcClient) -> PostgreSQL
+                                      |-> Discovery (scheduled public GETs)
+                                      |-> Matching (pure Java scoring)
+```
+
+- Java 21, Spring Boot 4.0.10, PostgreSQL 17, Flyway, JDBC; React 19 / Vite.
+- `backend/`: API, migration, tests; `frontend/`: responsive dashboard, local resume facts, draft tools, logic tests.
+- `compose.yaml`: local PostgreSQL with a persistent named volume.
+- `.github/workflows/ci.yml`: frontend build and tests; backend verification against a CI PostgreSQL service. Check GitHub Actions after publishing.
+- `private/` and `.env` are ignored. Do not commit private resumes or credentials. Drafts in the database and facts in localStorage are **not encrypted at rest** by the application.
+
+## API
+
+All routes use `/api`. For write requests send `Content-Type: application/json` and `X-HireAgent-Local: 1` (a local cross-site request defense, not authentication).
+
+| Method | Route | Body / purpose |
+|---|---|---|
+| GET | `/health` | Process health; not a DB readiness probe |
+| GET | `/jobs` | Latest 500 saved jobs |
+| POST | `/jobs` | `{title,company,location,url,description}`; 409 on exact duplicate |
+| PATCH | `/jobs/{id}/status` | `{status}`; REVIEW, READY, APPLIED, INTERVIEW, REJECTED, SKIPPED |
+| PUT | `/jobs/{id}/draft` | `{draft}`; save editable draft |
+| POST | `/discover` | `{}`; import and report warnings |
+
+Example from a terminal (or use Postman):
+
+```bash
+curl http://localhost:8080/api/health
+curl -X POST http://localhost:8080/api/jobs \
+  -H 'Content-Type: application/json' -H 'X-HireAgent-Local: 1' \
+  -d '{"title":"Junior Java Developer","company":"Example only","location":"India","url":"https://example.com/jobs/test","description":"Test listing, not a real job"}'
+```
+
+## Tests and verification
+
+```bash
+cd frontend && npm test && npm run build
+# From root, with environment loaded and PostgreSQL running:
+RUN_DB_TESTS=true mvn -f backend/pom.xml verify
+```
+
+The frontend has pure logic tests; backend JUnit tests cover matching and safe links, plus an opt-in PostgreSQL persistence test. CI is configured but not executed until pushed. A complete browser/API build needs dependencies and a running PostgreSQL instance. Run it and check the results before relying on this app. After `npm install`, commit the generated `package-lock.json` for reproducible dependency resolution. Review dependency/security updates before publishing.
+
+## Publish to GitHub (free)
+
+The source is ready for its own repository. Create an **empty private** repository named `hireagent-ai` at https://github.com/new (no README or license). After extracting the archive, from its root:
+
+```bash
+git init -b main
+git add .
+git commit -m "Initial local-first HireAgent MVP"
+git remote add origin https://github.com/TSK05/hireagent-ai.git
+git push -u origin main
+```
+
+If using GitHub CLI with an authenticated account, an alternative after committing is `gh repo create hireagent-ai --private --source=. --remote=origin --push`. Do not run both remote creation methods. GitHub may ask you to authorize Git or CLI; never paste a token into chat. Use your actual account/remote if different.
+
+## Production boundary / future phases
+
+This is a personal localhost prototype, not a multi-user service. The loopback and request-header protections are not a substitute for user authentication or authorization. Do not expose it through a public tunnel or deploy it on a public server. Before any hosted version: implement authentication, per-user data isolation, CSRF protections and TLS, audited status events, pagination, job freshness and eligibility verification, rate limits, secret management, DB backup/restore, encrypted storage, privacy controls, dependency auditing and full integration/end-to-end tests. Optional local Ollama inference is a future feature; ChatGPT Plus does not include API credits. Hosting or third-party services may incur costs. For a zero-cost path, keep it local.

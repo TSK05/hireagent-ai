@@ -1,0 +1,16 @@
+server:
+  address: 127.0.0.1
+  port: 8080
+  error:
+    include-message: never
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${POSTGRES_DB:hireagent}
+    username: ${POSTGRES_USER:hireagent}
+    password: ${POSTGRES_PASSWORD}
+  flyway:
+    enabled: true
+hireagent:
+  boards: ${GREENHOUSE_BOARDS:}
+  cron: '0 0 8 * * *'
+  timezone: Asia/Kolkata
