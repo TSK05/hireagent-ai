@@ -79,6 +79,14 @@ The packet uses an exact HTTPS URL (fragment ignored), not broad host matching. 
 
 To test the mapping logic: node --test extension/mapping.test.mjs. Live employer compatibility must be tested manually. Do not use autofill on sites that prohibit it.
 
+## V8 daily job agent
+
+Daily shows a configurable target (default 5), confirmed submissions recorded today in India time, a ranked queue and public listing freshness. Opening Daily checks up to 10 supported boards, with a six-hour cache. Recheck saved listings forces a refresh. Greenhouse and Lever board results are checked by provider posting ID; a missing ID is a warning, not proof of closure. Unsupported URLs and provider failures stay unknown. No records are automatically removed or marked closed.
+
+Lever discovery is on demand: enter a verified public board slug and employer name, preview relevant India/global roles, then explicitly select up to 10 for import. It does not change the backend scheduled Greenhouse scan or add unverified employer names automatically. Both feeds are read through a bounded, fixed-host loopback Vite middleware; no arbitrary URL fetch or paid API. Daily uses localStorage for freshness and targets. Counts depend on manually recorded submission dates, not inferred activity.
+
+The V8 extension adds a user-triggered Paste packet from clipboard button; if clipboard access is denied, use Command + V. The exact URL, field preview and approval checks remain. Existing V7 temporary Firefox add-ons can be reloaded in about:debugging after pulling the update. Restart Vite because its configuration changed.
+
 ## Free discovery
 
 The backend can import public job listings via Greenhouse's read-only Job Board API. Find the employer's real public board token from its careers site, then set `GREENHOUSE_BOARDS=token1,token2` in `.env` (no more than 50 boards are used). Restart the backend with that environment loaded. Click Discover jobs or leave it running at 08:00 Asia/Kolkata for the scheduled run. The automated import caps new Greenhouse jobs at 10 per local calendar day for one running backend process. It does not run when your laptop/backend is off. The default configuration has **no boards** and returns a clear message; there are no fake sample jobs.
