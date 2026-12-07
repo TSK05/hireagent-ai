@@ -1,5 +1,5 @@
 export const PROFILE_FIELDS=[
- ['fullName','Full name','text'],['email','Email','email'],['phone','Phone','tel'],['location','Current location','text'],
+ ['fullName','Full name','text'],['givenName','Given / first name','text'],['familyName','Family / last name','text'],['email','Email','email'],['phone','Phone','tel'],['location','Current location','text'],
  ['education','Education','text'],['graduation','Graduation month/year','text'],['linkedin','LinkedIn URL','url'],['github','GitHub URL','url'],['portfolio','Portfolio URL','url'],
  ['availability','Availability / notice period','text'],['salary','Salary expectations (include currency and period)','text'],['workAuthorization','Work authorization (specify country)','text']
 ];
@@ -26,4 +26,16 @@ export function submissionRecord(job,date,method,notes){
 }
 export function historyRows(jobs,records){
  return jobs.filter(j=>['APPLIED','INTERVIEW','REJECTED'].includes(j.status)||records[String(j.id)]).map(j=>({...j,submission:records[String(j.id)]||null})).sort((a,b)=>(b.submission?.date||'').localeCompare(a.submission?.date||'')||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+}
+
+export function autofillPacket(job,profile,target,letter,includeLetter=false){
+ if(!reviewableJobs([job]).length)throw new Error('Choose a reviewable job.');
+ const url=new URL(target||job.url);
+ if(url.protocol!=='https:'||url.username||url.password)throw new Error('Use the exact HTTPS employer application page.');
+ url.hash='';
+ const approved=cleanProfile(profile);
+ const fields=Object.fromEntries(['fullName','givenName','familyName','email','phone','linkedin','github','portfolio'].filter(k=>approved[k]).map(k=>[k,approved[k]]));
+ if(!Object.keys(fields).length&&!(includeLetter&&letter?.trim()))throw new Error('Save applicant details or a reviewed cover letter first.');
+ if(includeLetter&&(!letter?.trim()||letter.length>10000||/\[[^\]]+\]/.test(letter)))throw new Error('Review the letter and remove confirmation placeholders first.');
+ return JSON.stringify({version:1,job:{title:job.title,company:job.company,url:job.url},target:url.href,fields,letter:includeLetter?letter.trim():''},null,2);
 }
