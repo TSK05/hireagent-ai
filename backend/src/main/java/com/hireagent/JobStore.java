@@ -18,5 +18,9 @@ public class JobStore {
    .param("title",title).param("company",company).param("location",location).param("url",Matching.validatedUrl(url)).param("description",description).param("source",source).param("score",Matching.score(title,description,location)).update()==1;
  }
  public Job status(long id,Status status){ if(db.sql("UPDATE jobs SET status=:s,updated_at=now() WHERE id=:id").param("s",status.name()).param("id",id).update()==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);return get(id); }
+ public void removeTest(long id){
+  int n=db.sql("DELETE FROM jobs WHERE id=:id AND source='Manual' AND url='https://example.com/jobs/test' AND status IN ('REVIEW','SKIPPED')").param("id",id).update();
+  if(n==0)throw new ResponseStatusException(HttpStatus.CONFLICT,"Only the unsubmitted example test listing can be removed.");
+ }
  public Job draft(long id,String draft){if(db.sql("UPDATE jobs SET draft=:d,updated_at=now() WHERE id=:id").param("d",draft).param("id",id).update()==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);return get(id);}
 }
