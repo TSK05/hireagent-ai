@@ -12,6 +12,7 @@ class MatchingTest {
   assertFalse(Matching.eligibleLocation("Remote US"));
   assertFalse(Matching.eligibleLocation("Indiana"));
  }
+ @Test void recognizesEarlyCareers(){assertEquals(100,Matching.score("Software Engineer, Full-Stack (Early Careers)","Java","Bengaluru"));}
  @Test void excludesHigherExperience(){
   assertEquals(0,Matching.score("Java Developer","3+ years of professional experience","Chennai"));
   assertEquals(0,Matching.score("Software Engineer II","React","India"));
