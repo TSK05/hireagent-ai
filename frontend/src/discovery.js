@@ -29,7 +29,7 @@ export function countryTags(location){
  return COUNTRIES.filter(c=>patterns[c].test(t));
 }
 export function sponsorship(description){
- const lines=plain(description).split(/\n+|(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
+ const lines=plain(description).replace(/([.!?])\s+/g,'$1\n').split(/\n+/).map(x=>x.trim()).filter(Boolean);
  const mentions=lines.filter(x=>/\b(visa|immigration|work permit|work authorization|work authorisation|sponsor(?:ship|ed|ing)?)\b/i.test(x));
  const negative=mentions.filter(x=>/\b(?:no|not|cannot|can't|unable to|do not|does not|will not|without|won't)\b.{0,90}\b(?:sponsor|visa|immigration|work permit)|\bsponsor(?:ship|ed|ing)?\b.{0,65}\b(?:not available|not provided|not offered|not supported|unavailable)|\b(?:must|required to)\b.{0,80}\b(?:authorized|authorised|right to work)\b/i.test(x));
  const positive=mentions.filter(x=>/\b(?:we (?:can|will|do|offer|provide|support)|(?:visa|immigration|work permit) sponsorship (?:is )?(?:available|provided|offered|supported)|(?:offer|provide|support) (?:employment |work |visa |immigration )?sponsorship)\b/i.test(x)&&/\bsponsor(?:ship|ed|ing)?\b/i.test(x)&&!/\b(?:not|no|cannot|without|unable|may|might|case.by.case|if eligible|subject to)\b/i.test(x));
