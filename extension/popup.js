@@ -7,7 +7,7 @@ function status(s){$('status').textContent=s;}
 function reset(){review=null;$('preview').hidden=true;$('confirm').checked=false;$('fill').disabled=true;$('fields').replaceChildren();}
 $('packet').addEventListener('input',reset);
 $('paste').addEventListener('click',async()=>{
- if($('scan').disabled)return;
+ if($('scan').disabled||appBusy||attempted)return;
  clearSubmission();
  reset();
  try{
@@ -22,7 +22,8 @@ $('confirm').addEventListener('change',()=>{$('fill').disabled=!review||!$('conf
 async function active(){const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id||!tab.url)throw new Error('Open your employer application in the active tab.');return tab;}
 async function execute(tabId,args){const [result]=await chrome.scripting.executeScript({target:{tabId},func:inspectPage,args});if(!result?.result)throw new Error('Unable to inspect this page.');if(result.result.error)throw new Error(result.result.error);return result.result;}
 $('scan').addEventListener('click',async()=>{
- reset();$('scan').disabled=true;$('packet').disabled=true;
+ if(appBusy||attempted)return;
+ clearSubmission();reset();$('scan').disabled=true;$('packet').disabled=true;
  try{
   const raw=$('packet').value;if(raw.length>30000)throw new Error('Packet too large.');
   const packet=parsePacket(raw);const tab=await active();
@@ -42,7 +43,8 @@ $('scan').addEventListener('click',async()=>{
  }catch(e){status(e.message||'Preview failed.');}finally{$('scan').disabled=false;$('packet').disabled=false;}
 });
 $('fill').addEventListener('click',async()=>{
- if(!review||!$('confirm').checked)return;
+ if(appBusy||attempted||!review||!$('confirm').checked)return;
+ clearSubmission();
  const chosen=Array.from($('fields').querySelectorAll('input:checked')).map(el=>review.rows[Number(el.dataset.index)]).filter(Boolean);
  if(!chosen.length){status('Select at least one field.');return;}
  const r=review;$('fill').disabled=true;$('scan').disabled=true;$('packet').disabled=true;$('confirm').disabled=true;
@@ -61,7 +63,7 @@ function appControls(){
  $('attach').disabled=appBusy||attempted||!$('resume').files?.length||!$('attachApprove').checked;
  $('reviewSubmit').disabled=appBusy||attempted;
  $('submitOnce').disabled=appBusy||attempted||!submission||!$('submitApprove').checked;
- for(const id of ['resume','attachApprove','submitApprove','packet','scan','paste','fill','confirm'])$(id).disabled=appBusy||(id==='fill'&&(!review||!$('confirm').checked));
+ for(const id of ['resume','attachApprove','submitApprove','packet','scan','paste','fill','confirm'])$(id).disabled=appBusy||attempted||(id==='fill'&&(!review||!$('confirm').checked));
 }
 $('packet').addEventListener('input',clearSubmission);
 $('resume').addEventListener('change',()=>{$('attachApprove').checked=false;clearSubmission();appControls();});
@@ -82,7 +84,7 @@ async function perform(ctx,action,payload={}){
  return r.result;
 }
 $('attach').addEventListener('click',async()=>{
- if(appBusy||attempted||!$('attachApprove').checked)return;
+ if(appBusy||attempted||$('scan').disabled||!$('attachApprove').checked)return;
  clearSubmission();appBusy=true;appControls();
  try{
   const ctx=await appContext(),file=$('resume').files[0];
@@ -94,7 +96,7 @@ $('attach').addEventListener('click',async()=>{
  finally{$('resume').value='';$('attachApprove').checked=false;appBusy=false;appControls();}
 });
 $('reviewSubmit').addEventListener('click',async()=>{
- if(appBusy||attempted)return;
+ if(appBusy||attempted||$('scan').disabled)return;
  clearSubmission();appBusy=true;appControls();
  try{
   const ctx=await appContext(),r=await perform(ctx,'preview');
@@ -106,7 +108,7 @@ $('reviewSubmit').addEventListener('click',async()=>{
  finally{appBusy=false;appControls();}
 });
 $('submitOnce').addEventListener('click',async()=>{
- if(appBusy||attempted||!submission||!$('submitApprove').checked)return;
+ if(appBusy||attempted||$('scan').disabled||!submission||!$('submitApprove').checked)return;
  const ctx=submission;
  if(!confirm('Send the reviewed application once to '+ctx.target+'? Verify all answers and attachments before proceeding.'))return;
  attempted=true;clearSubmission();appBusy=true;appControls();
