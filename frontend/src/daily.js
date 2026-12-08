@@ -8,9 +8,17 @@ export function providerRef(url){
  const p=u.pathname.split('/').filter(Boolean);
  if(['boards.greenhouse.io','job-boards.greenhouse.io'].includes(u.hostname)&&p.length===3&&p[1]==='jobs'&&/^[0-9]+$/.test(p[2])&&/^[\w-]{1,100}$/.test(p[0]))return {provider:'greenhouse',board:p[0],id:p[2]};
  if(['jobs.lever.co','jobs.eu.lever.co'].includes(u.hostname)&&[2,3].includes(p.length)&&/^[\w-]{1,100}$/.test(p[0])&&/^[a-f0-9-]{36}$/i.test(p[1])&&(p.length===2||p[2]==='apply'))return {provider:u.hostname==='jobs.lever.co'?'lever':'lever-eu',board:p[0],id:p[1]};
+ if(u.hostname==='jobs.ashbyhq.com'&&[2,3].includes(p.length)&&/^[\w-]{1,100}$/.test(p[0])&&/^[a-f0-9-]{36}$/i.test(p[1])&&(p.length===2||p[2]==='application'))return {provider:'ashby',board:p[0],id:p[1]};
  }catch{}return null;
 }
 export function feedIds(provider,data){
+ if(provider==='ashby'){
+  if(!Array.isArray(data?.jobs))throw Error('Unexpected Ashby response');
+  const listed=data.jobs.filter(x=>x?.isListed===true);
+  const refs=listed.map(x=>providerRef(x.jobUrl));
+  if(refs.some(x=>x?.provider!=='ashby'))throw Error('Unexpected Ashby listing URL');
+  return new Set(refs.map(x=>x.id));
+ }
  const rows=provider==='greenhouse'?data?.jobs:data;
  if(!Array.isArray(rows)||rows.some(x=>!x||!['number','string'].includes(typeof x.id)))throw new Error('Unexpected provider response');
  if(provider==='greenhouse'&&Number.isFinite(data?.meta?.total)&&data.meta.total>rows.length)throw new Error('Incomplete provider response');
@@ -31,7 +39,7 @@ export function checkGroups(jobs,cache={},force=false,now=Date.now()){
 export async function fetchFeed(key,fetcher=fetch){const res=await fetcher('/public-feeds/'+key,{headers:{'X-HireAgent-Local':'1'},cache:'no-store'});if(!res.ok)throw new Error('Provider unavailable');return res.json();}
 export function entryFit(job){
  const title=String(job.title||'').toLowerCase(),desc=String(job.description||'').replace(/<[^>]*>/g,' ').toLowerCase();
- const relevant=/\b(java|software|frontend|front.end|full.stack|backend|back.end|web developer|ui|ux|product design|interaction design|application developer|sde)\b/.test(title);
+ const relevant=/\b(java|software|frontend|front.end|full.stack|backend|back.end|web developer|ui|ux|product design(?:er)?|interaction design(?:er)?|user experience|user interface|application developer|sde)\b/.test(title);
  const senior=/\b(senior|sr|staff|principal|lead|manager|architect|director|head|sde\s*[234]|engineer\s*(?:ii|iii|iv|[234])|e[3456])\b/.test(title);
  const experience=Array.from(desc.matchAll(/\b(\d{1,2})\s*(?:[-–]\s*(\d{1,2})|\s+to\s+(\d{1,2})|\+)?\s*(?:years?|yrs?)\s*(?:of\s+)?(?:relevant\s+|professional\s+|work\s+)?experience\b/g));
  const more=experience.some(m=>Number(m[1])>=2);
