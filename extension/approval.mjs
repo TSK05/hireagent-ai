@@ -51,14 +51,17 @@ export async function approvedForm(expected,action='preview',payload={}){
  if(fields.length>300)return {error:'Complex form; review and submit manually.'};
  if(fields.some(el=>el.type==='password'))return {error:'Login forms are manual-only.'};
  // Hash form state locally; never return field contents to the extension.
- const state=JSON.stringify({url:u.href,action:dest.href,method,button:submitLabel(button),fields:fields.map(el=>[el.tagName,el.type,el.name,el.id,label(el),el.required,el.checked,el.type==='file'?Array.from(el.files||[]).map(f=>[f.name,f.size,f.lastModified]):el.tagName==='SELECT'?Array.from(el.selectedOptions).map(o=>o.value):el.value])});
+ const serialize=()=>JSON.stringify({url:u.href,action:dest.href,method,button:submitLabel(button),fields:fields.map(el=>[el.tagName,el.type,el.name,el.id,label(el),el.required,el.checked,el.type==='file'?Array.from(el.files||[]).map(f=>[f.name,f.size,f.lastModified]):el.tagName==='SELECT'?Array.from(el.selectedOptions).map(o=>o.value):el.value])});
+ const state=serialize();
  if(state.length>250000)return {error:'Complex form; review and submit manually.'};
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(state))),b=>b.toString(16).padStart(2,'0')).join('');
  const invalid=fields.filter(el=>el.willValidate&&!el.validity.valid).length;
  if(action==='preview')return {hash,invalid,button:submitLabel(button),destination:dest.origin,fieldCount:fields.filter(visible).length,attachments:fields.filter(el=>el.type==='file').reduce((n,el)=>n+(el.files?.length||0),0)};
  if(payload.hash!==hash||invalid||!form.isConnected||!button.isConnected||button.disabled)return {error:'The form changed or has invalid fields. Review it again.'};
+ if(serialize()!==state||new URL(button.getAttribute('formaction')||form.action||u.href,u.href).href!==dest.href||(button.getAttribute('formmethod')||form.method||'get').toLowerCase()!==method||location.href.split('#')[0]!==expected)return {error:'Form changed during review; inspect again.'};
  if(!form.checkValidity())return {error:'The form has invalid fields. Complete them manually.'};
  if(form.dataset.hireagentSubmissionAttempt==='1')return {error:'A submission was already attempted on this page. Verify the outcome before retrying manually.'};
+ if(serialize()!==state||!button.isConnected||button.disabled)return {error:'Form changed during validation.'};
  form.dataset.hireagentSubmissionAttempt='1';
  // One native submit-button click; no retries or direct HTTP requests.
  button.click();
