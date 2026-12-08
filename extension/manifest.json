@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "HireAgent AI — Review Autofill",
-  "version": "0.8.0",
-  "description": "Preview and fill approved application fields on the current employer page. Never submits.",
+  "name": "HireAgent AI — Application Agent",
+  "version": "0.16.0",
+  "description": "Review approved fields and optionally attach a resume and submit once on supported employer forms.",
   "permissions": [
     "activeTab",
     "scripting"
