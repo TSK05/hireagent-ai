@@ -2,6 +2,7 @@ import {readFileSync,statSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {aiInput} from './src/localAi.js';
+import {recruiterMessages} from './src/recruiterAssistant.js';
 export const MODEL_BASE='http://127.0.0.1:8081/v1';
 export function authHeaders(key){if(!/^[a-f0-9]{64}$/.test(key))throw new Error('Local AI key missing or invalid. Run the V10 startup script.');return {Authorization:'Bearer '+key};}
 function readKey(){const path=join(homedir(),'.hireagent','ai.key');if((statSync(path).mode&0o077)!==0)throw new Error('Key file permissions must be 600.');return readFileSync(path,'utf8').trim();}
@@ -39,16 +40,16 @@ export function localAi(){
     return send(200,{connected:true,authenticated:true,model:model.slice(0,300)});
    }catch{return send(503,{message:'Secured local model not available. Restart with V10 and check key permissions.'});}
   }
-  if(req.url!=='/local-ai/generate'||req.method!=='POST'||!String(req.headers['content-type']||'').startsWith('application/json'))return send(404,{message:'Unknown local AI action.'});
+  if(!['/local-ai/generate','/local-ai/recruiter-reply'].includes(req.url)||req.method!=='POST'||!String(req.headers['content-type']||'').startsWith('application/json'))return send(404,{message:'Unknown local AI action.'});
   if(running)return send(429,{message:'One generation is already running.'});
   running=true;
   try{
    let raw='',size=0;
    for await(const chunk of req){size+=chunk.length;if(size>40000)return send(413,{message:'Input too large.'});raw+=chunk.toString();}
    let messages;
-   try{messages=buildMessages(JSON.parse(raw));}catch(e){return send(400,{message:e.message||'Invalid input.'});}
+   try{messages=(req.url==='/local-ai/recruiter-reply'?recruiterMessages:buildMessages)(JSON.parse(raw));}catch(e){return send(400,{message:e.message||'Invalid input.'});}
    const {model,headers}=await verifiedModel(readKey());
-   const r=await fetch(MODEL_BASE+'/chat/completions',{method:'POST',headers:{...headers,'Content-Type':'application/json'},redirect:'error',signal:AbortSignal.timeout(180000),body:JSON.stringify({model,messages,temperature:0.2,max_tokens:350,stream:false,cache_prompt:false})});
+   const r=await fetch(MODEL_BASE+'/chat/completions',{method:'POST',headers:{...headers,'Content-Type':'application/json'},redirect:'error',signal:AbortSignal.timeout(180000),body:JSON.stringify({model,messages,temperature:0.2,max_tokens:req.url==='/local-ai/recruiter-reply'?220:350,stream:false,cache_prompt:false})});
    if(!r.ok)throw Error();
    const data=await r.json();const choice=data?.choices?.[0];const text=choice?.message?.content;
    if(typeof text!=='string'||!text.trim())throw Error();
