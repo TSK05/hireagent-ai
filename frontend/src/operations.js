@@ -10,5 +10,5 @@ export async function draftBatch(items,profile,onResult,shouldStop=()=>false,req
   catch(e){if(shouldStop())break;onResult({job:item.job,text:'',error:e.message});break;}
  }
 }
-export const BACKUP_KEYS=['hireagent.facts','hireagent.applicant.v1','hireagent.preparation.v1','hireagent.submissions.v1','hireagent.daily.goal.v1','hireagent.freshness.v1','hireagent.discovery.sources.v1','hireagent.reminders.v1','hireagent.interview.progress.v1'];
+export const BACKUP_KEYS=['hireagent.facts','hireagent.applicant.v1','hireagent.preparation.v1','hireagent.submissions.v1','hireagent.daily.goal.v1','hireagent.freshness.v1','hireagent.discovery.sources.v1','hireagent.reminders.v1','hireagent.interview.progress.v1','hireagent.theme.v1'];
 export function browserBackup(storage){return {version:1,createdAt:new Date().toISOString(),entries:Object.fromEntries(BACKUP_KEYS.flatMap(key=>{const value=storage.getItem(key);return value===null?[]:[[key,value]];}))};}
