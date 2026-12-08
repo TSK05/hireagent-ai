@@ -131,6 +131,12 @@ Interview provides 25 curated questions across Java, Python, SQL, Spring Boot, F
 
 The learner explicitly self-rates each answer after opening the reference. Only question ID, rating and date (up to 500 attempts) are stored in the local browser and included in browser backup; answers and AI feedback remain in page memory. The three-day plan prioritizes topics marked for review or with low practice coverage. Clear progress in Interview. No database migration or new dependencies.
 
+## V15 command center and appearance
+
+Overview provides a unified workspace for discovery, briefing, preparation, recruiter review and interview practice. The dashboard shows current saved job statuses separately from confirmed submission dates recorded in Apply. Seven-day activity uses India calendar dates, not inferred application dates or hiring conversion rates. Reminder and practice summaries come from this browser's saved records. Service indicators show the last successful database read, explicit local AI authentication checks and the last loaded briefing status.
+
+Choose Light, Dark or System theme in the header; the appearance preference is saved locally. Navigation groups keep all existing workspaces accessible, with a collapsible menu on small screens. The React error boundary provides a reload screen for rendering errors (it cannot catch module-load or syntax errors). No database migration, dependency additions or paid API changes. Existing browser and database data remain in place. Automated tests cover dashboard calculations and navigation definitions; browser visual checks and full workflow smoke tests are still required on the user's Mac.
+
 ## Free discovery
 
 The backend can import public job listings via Greenhouse's read-only Job Board API. Find the employer's real public board token from its careers site, then set `GREENHOUSE_BOARDS=token1,token2` in `.env` (no more than 50 boards are used). Restart the backend with that environment loaded. Click Discover jobs or leave it running at 08:00 Asia/Kolkata for the scheduled run. The automated import caps new Greenhouse jobs at 10 per local calendar day for one running backend process. It does not run when your laptop/backend is off. The default configuration has **no boards** and returns a clear message; there are no fake sample jobs.
