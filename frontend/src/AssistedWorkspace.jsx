@@ -27,7 +27,7 @@ export default function AssistedWorkspace({jobs,markApplied,selectJob,online}){
    const record=submissionRecord(job,date,method,notes);
    await markApplied(job.id);
    const next={...records,[String(job.id)]:record};
-   setRecords(next);try{localStorage.setItem(HISTORY_KEY,JSON.stringify(next));setNotice('Confirmed submission recorded. No email or external application was sent by HireAgent.');}catch{setError('Job marked Applied, but the local history date could not be saved.');}
+   setRecords(next);try{localStorage.setItem(HISTORY_KEY,JSON.stringify(next));setNotice('Confirmed submission recorded. This recording action did not send anything externally.');}catch{setError('Job marked Applied, but the local history date could not be saved.');}
    setConfirmed(false);setChecks([]);
   }catch(e){setError(e.message);}finally{setBusy(false);}
  }
@@ -40,15 +40,15 @@ export default function AssistedWorkspace({jobs,markApplied,selectJob,online}){
  <label>Resume file<input type="file" accept=".pdf,.docx" onChange={e=>{const f=e.target.files?.[0];if(f&&(!/\.(pdf|docx)$/i.test(f.name)||f.size>10*1024*1024)){setError('Choose a PDF or DOCX up to 10 MB.');e.target.value='';setResume(null);return;}setResume(f||null);}}/></label>
  {resume&&<p>{resume.name} · {Math.ceil(resume.size/1024)} KB {resumeUrl&&<a href={resumeUrl} download={resume.name}>Download selected copy</a>}</p>}
  </section>
- <section className="panel form bulk-import"><h2>Application form assistant</h2><p>Copy saved answers individually, or export a private packet for the optional Chrome / Firefox extension. HireAgent never submits automatically.</p>
+ <section className="panel form bulk-import"><h2>Application form assistant</h2><p>Copy saved answers individually, or export a private packet for the optional Chrome / Firefox extension. V16 can attempt one approved submission on supported forms via the extension; no unattended submission.</p>
  {!job?<p>No reviewable jobs available. Import or discover a job first.</p>:<>
  <label>Job<select disabled={busy} value={String(job.id)} onChange={e=>{setSelected(e.target.value);setNotice('');}}>{options.map(j=><option key={j.id} value={j.id}>{j.title} — {j.company}</option>)}</select></label>
  <div className="actions"><a className="link" href={job.url} target="_blank" rel="noreferrer">Open employer listing ↗</a><button onClick={()=>selectJob(job)}>Open application queue</button></div>
  {fields.map(f=><div className="copy-field" key={f.key}><div><strong>{f.label}</strong><p>{f.value||'Not provided — confirm yourself'}</p></div><button disabled={!f.value} onClick={()=>copy(f.value)}>Copy</button></div>)}
- <h2>Browser autofill</h2><p>Install the optional extension from the repository's extension folder. Open and verify the employer application page first. The packet is private: it contains only approved basic contact/profile fields and an optional reviewed letter. Sensitive questions, screening answers, resume upload and Submit remain manual.</p>
+ <h2>Browser autofill</h2><p>Install the optional extension from the repository's extension folder. Open and verify the employer application page first. The packet is private: it contains only approved basic contact/profile fields and an optional reviewed letter. The V16 extension may attach a separately selected approved resume and click Submit once on supported native Greenhouse or Lever forms after explicit review. Sensitive questions, consent, declarations, unsupported forms and CAPTCHA remain manual.</p>
  <label>Exact employer form URL<input type="url" value={target||job.url} onChange={e=>setTarget(e.target.value)}/></label>
  <label className="prep-check"><input type="checkbox" checked={includeLetter} onChange={e=>setIncludeLetter(e.target.checked)}/>Include the reviewed cover letter (optional)</label>
- <button disabled={!!records[String(job.id)]} onClick={async()=>{setError('');try{if(records[String(job.id)])throw new Error('A submission is already recorded for this job.');const packet=autofillPacket(job,profile,target||job.url,prep.letter||job.draft,includeLetter);await navigator.clipboard.writeText(packet);setNotice('Private packet copied. Paste only into the HireAgent extension on the approved employer page.');}catch(e){setError(e.message);}}}>Copy private autofill packet</button><p className="muted">In Firefox or Chrome, open the verified form and use Paste packet in the updated extension, or press Command + V. You still approve every field before filling.</p>
+ <button disabled={!!records[String(job.id)]} onClick={async()=>{setError('');try{if(records[String(job.id)])throw new Error('A submission is already recorded for this job.');const packet=autofillPacket(job,profile,target||job.url,prep.letter||job.draft,includeLetter);await navigator.clipboard.writeText(packet);setNotice('Private packet copied. Paste only into the HireAgent extension on the approved employer page.');}catch(e){setError(e.message);}}}>Copy private autofill packet</button><p className="muted">In Firefox or Chrome, open the verified form and use Paste packet in the updated extension, or press Command + V. You still approve every field before filling. Review the employer page, use Check completed form, then approve Submit once if supported. A click is not proof of success.</p>
  {records[String(job.id)]&&<p>A submission is already recorded. Check your application history before proceeding.</p>}
  <h2>Prepared cover letter and screening answers</h2>
  {(prep.letter||job.draft)?<div className="copy-field"><p className="answer-preview">{prep.letter||job.draft}</p><button onClick={()=>copy(prep.letter||job.draft)}>Copy letter</button></div>:<p>Prepare and save a cover letter in the Prepare tab first.</p>}
@@ -59,7 +59,7 @@ export default function AssistedWorkspace({jobs,markApplied,selectJob,online}){
  <label>Actual submission date<input type="date" max={today()} disabled={busy} value={date} onChange={e=>setDate(e.target.value)}/></label>
  <label>Submission method<select disabled={busy} value={method} onChange={e=>setMethod(e.target.value)}>{['Employer website','LinkedIn','Naukri','Indeed','Recruiter email','Other'].map(v=><option key={v}>{v}</option>)}</select></label>
  <label>Confirmation reference or notes (optional)<textarea maxLength={1000} rows="2" disabled={busy} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
- <label className="prep-check"><input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I have already submitted this application successfully outside HireAgent.</label>
+ <label className="prep-check"><input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I have verified successful submission on the employer website or through a confirmation email.</label>
  <button className="primary" disabled={!online||busy||!confirmed||!FINAL_CHECKS.every((_,i)=>checks[i])||!date} onClick={recordSubmission}>{busy?'Saving…':'Record confirmed application'}</button>
  </>}
  </section>
