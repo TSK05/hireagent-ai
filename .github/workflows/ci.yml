@@ -43,3 +43,5 @@ jobs:
       - run: node --test ../extension/mapping.test.mjs
       - run: node --check ../extension/page.mjs
       - run: node --input-type=module --check < ../extension/popup.js
+
+      - run: bash -n ../scripts/start-ai.sh ../scripts/start-local.sh ../scripts/backup-db.sh
