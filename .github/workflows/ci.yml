@@ -40,8 +40,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - run: node --test ../extension/mapping.test.mjs
+      - run: node --test ../extension/*.test.mjs
       - run: node --check ../extension/page.mjs
+      - run: node --check ../extension/approval.mjs
       - run: node --input-type=module --check < ../extension/popup.js
 
       - run: for script in ../scripts/*.sh; do bash -n "$script" || exit 1; done
