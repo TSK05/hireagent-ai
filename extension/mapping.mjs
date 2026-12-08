@@ -9,7 +9,7 @@ export function parsePacket(raw){
  const target=targetUrl(p.target||p.job.url);targetUrl(p.job.url);
  const fields={};for(const k of SAFE_KEYS){if(typeof p.fields[k]==='string'&&p.fields[k].trim())fields[k]=p.fields[k].trim().slice(0,500);}
  const letter=typeof p.letter==='string'&&p.letter.length<=10000&&!/\[[^\]]+\]/.test(p.letter)?p.letter.trim():'';
- return {target,fields,letter};
+ return {target,jobUrl:targetUrl(p.job.url),fields,letter};
 }
 export function propose(descriptors,packet){
  const rows=[];
