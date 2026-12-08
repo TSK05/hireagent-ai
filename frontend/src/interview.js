@@ -1,4 +1,3 @@
-import {resumeMatch} from './logic.js';
 export const PRACTICE_KEY='hireagent.interview.progress.v1';
 const q=(id,topic,prompt,hint,answer,criteria)=>({id,topic,prompt,hint,answer,criteria});
 export const QUESTIONS=[
@@ -31,7 +30,8 @@ q('h3','HR','Why are you interested in this role?','Connect the listing to your 
 export const TOPICS=[...new Set(QUESTIONS.map(x=>x.topic))];
 export function sessionQuestions(topic,job,profile='',limit=5){
  const cap=Math.max(1,Math.min(10,Number(limit)||5));
- if(topic!=='Job-specific')return QUESTIONS.filter(q=>topic==='Mixed'||q.topic===topic).slice(0,cap);
+ if(topic==='Mixed'){const out=[];for(let i=0;i<4;i++)for(const t of TOPICS){const row=QUESTIONS.filter(q=>q.topic===t)[i];if(row)out.push(row);}return out.slice(0,cap);}
+ if(topic!=='Job-specific')return QUESTIONS.filter(q=>q.topic===topic).slice(0,cap);
  if(!job)return [];
  const text=(job.title+' '+String(job.description||'')).toLowerCase();
  const tags=[['Java',/\bjava\b/],['Python',/\bpython\b/],['SQL',/\b(sql|postgresql|mysql)\b/],['Spring Boot',/\bspring\b/],['Frontend',/\b(react|frontend|javascript|html|css)\b/],['UI/UX',/\b(figma|ux|ui|product design|user research)\b/],['DSA',/\b(algorithms|data structures|dsa)\b/]];
