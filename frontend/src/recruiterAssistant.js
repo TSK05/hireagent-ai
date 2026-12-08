@@ -11,7 +11,7 @@ export function classifyRecruiter(subject,excerpt=''){
  ['Recruiter outreach',/\b(recruiter|recruitment|opportunity|hiring|talent acquisition)\b/i]];
  const matches=rules.flatMap(([category,re])=>{const m=t.match(re);return m?[{category,signal:m[0]}]:[];});
  const category=matches[0]?.category||'Unclear';
- const action={Interview:'Check full message for date, time, time zone, format and confirmation instructions.',Assessment:'Check deadline, time zone, platform and instructions.',Offer:'Verify sender and written terms; do not accept or decline automatically.',Rejection:'Verify outcome; optionally thank the recruiter.',Follow-up:'Check the thread and whether a reply is actually needed.','Application update':'Check the original message for status and next steps.','Recruiter outreach':'Verify recruiter and role before sharing details.',Unclear:'Read the full message before deciding.'}[category];
+ const action={Interview:'Check full message for date, time, time zone, format and confirmation instructions.',Assessment:'Check deadline, time zone, platform and instructions.',Offer:'Verify sender and written terms; do not accept or decline automatically.',Rejection:'Verify outcome; optionally thank the recruiter.','Follow-up':'Check the thread and whether a reply is actually needed.','Application update':'Check the original message for status and next steps.','Recruiter outreach':'Verify recruiter and role before sharing details.',Unclear:'Read the full message before deciding.'}[category];
  return {category,signals:matches.map(x=>x.signal),action,ambiguous:matches.length>1,urgent:/\b(urgent|deadline|expires|due today|within \d+ hours|action required)\b/i.test(t)};
 }
 export function dateSignals(text){
