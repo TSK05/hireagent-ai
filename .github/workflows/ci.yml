@@ -44,4 +44,4 @@ jobs:
       - run: node --check ../extension/page.mjs
       - run: node --input-type=module --check < ../extension/popup.js
 
-      - run: bash -n ../scripts/start-ai.sh ../scripts/start-local.sh ../scripts/backup-db.sh
+      - run: for script in ../scripts/*.sh; do bash -n "$script" || exit 1; done
