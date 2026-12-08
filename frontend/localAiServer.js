@@ -1,5 +1,20 @@
+import {readFileSync,statSync} from 'node:fs';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
 import {aiInput} from './src/localAi.js';
 export const MODEL_BASE='http://127.0.0.1:8081/v1';
+export function authHeaders(key){if(!/^[a-f0-9]{64}$/.test(key))throw new Error('Local AI key missing or invalid. Run the V10 startup script.');return {Authorization:'Bearer '+key};}
+function readKey(){const path=join(homedir(),'.hireagent','ai.key');if((statSync(path).mode&0o077)!==0)throw new Error('Key file permissions must be 600.');return readFileSync(path,'utf8').trim();}
+export async function verifiedModel(key,fetcher=fetch){
+ const headers=authHeaders(key);
+ const deny=await fetcher(MODEL_BASE+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',redirect:'error',signal:AbortSignal.timeout(5000)});
+ if(![401,403].includes(deny.status))throw new Error('AI server did not reject an unauthenticated generation request. Restart with V10.');
+ const r=await fetcher(MODEL_BASE+'/models',{headers,redirect:'error',signal:AbortSignal.timeout(5000)});
+ if(!r.ok)throw new Error('Authenticated model check failed.');
+ const model=(await r.json())?.data?.[0]?.id;
+ if(typeof model!=='string'||!model)throw new Error('Model unavailable.');
+ return {model,headers};
+}
 export function buildMessages(input){
  const p=aiInput(input.job,input.facts,input.mode,input.question||'');
  const tasks={
@@ -20,12 +35,9 @@ export function localAi(){
   if(req.headers['x-hireagent-local']!=='1'||(origin&&origin!=='http://localhost:5173'&&origin!=='http://127.0.0.1:5173')||['cross-site','same-site'].includes(req.headers['sec-fetch-site']))return send(403,{message:'Local request required.'});
   if(req.url==='/local-ai/status'&&req.method==='GET'){
    try{
-    const r=await fetch(MODEL_BASE+'/models',{redirect:'error',signal:AbortSignal.timeout(5000)});
-    if(!r.ok)throw Error();
-    const data=await r.json();const model=data?.data?.[0]?.id;
-    if(typeof model!=='string'||!model)throw Error();
-    return send(200,{connected:true,model:model.slice(0,300)});
-   }catch{return send(503,{message:'No compatible local model detected at 127.0.0.1:8081.'});}
+    const {model}=await verifiedModel(readKey());
+    return send(200,{connected:true,authenticated:true,model:model.slice(0,300)});
+   }catch{return send(503,{message:'Secured local model not available. Restart with V10 and check key permissions.'});}
   }
   if(req.url!=='/local-ai/generate'||req.method!=='POST'||!String(req.headers['content-type']||'').startsWith('application/json'))return send(404,{message:'Unknown local AI action.'});
   if(running)return send(429,{message:'One generation is already running.'});
@@ -35,16 +47,13 @@ export function localAi(){
    for await(const chunk of req){size+=chunk.length;if(size>40000)return send(413,{message:'Input too large.'});raw+=chunk.toString();}
    let messages;
    try{messages=buildMessages(JSON.parse(raw));}catch(e){return send(400,{message:e.message||'Invalid input.'});}
-   const models=await fetch(MODEL_BASE+'/models',{redirect:'error',signal:AbortSignal.timeout(5000)});
-   if(!models.ok)throw Error();
-   const model=(await models.json())?.data?.[0]?.id;
-   if(typeof model!=='string'||!model)throw Error();
-   const r=await fetch(MODEL_BASE+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',signal:AbortSignal.timeout(180000),body:JSON.stringify({model,messages,temperature:0.2,max_tokens:420,stream:false})});
+   const {model,headers}=await verifiedModel(readKey());
+   const r=await fetch(MODEL_BASE+'/chat/completions',{method:'POST',headers:{...headers,'Content-Type':'application/json'},redirect:'error',signal:AbortSignal.timeout(180000),body:JSON.stringify({model,messages,temperature:0.2,max_tokens:350,stream:false,cache_prompt:false})});
    if(!r.ok)throw Error();
    const data=await r.json();const choice=data?.choices?.[0];const text=choice?.message?.content;
    if(typeof text!=='string'||!text.trim())throw Error();
    return send(200,{text:text.trim().slice(0,10000),truncated:choice.finish_reason==='length'});
-  }catch{return send(502,{message:'Local generation failed or timed out. Check llama-server, context size and RAM; the template fallback remains available.'});}finally{running=false;}
+  }catch{return send(502,{message:'Secured local generation failed or timed out. Check V10 startup, authentication, context size and RAM; templates remain available.'});}finally{running=false;}
  });
  }};
 }
