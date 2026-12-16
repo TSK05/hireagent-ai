@@ -43,8 +43,15 @@ window.fetch=(input,init={})=>{
  }
  return nativeFetch(input,init);
 };
+function PublicDemo({onPrivate}){
+ const initial=[{id:1,title:'Junior Java Developer',company:'Example Studio A',location:'Hyderabad',status:'REVIEW',score:88},{id:2,title:'UI/UX Design Intern',company:'Example Studio B',location:'Remote India',status:'READY',score:81},{id:3,title:'Frontend Developer Intern',company:'Example Studio C',location:'Bengaluru',status:'APPLIED',score:76}];
+ const [jobs,setJobs]=useState(initial),[active,setActive]=useState(1),[drafts,setDrafts]=useState({}),[filter,setFilter]=useState('ALL');
+ const current=jobs.find(j=>j.id===active);
+ return <div className="shell"><aside><div className="brand"><span className="mark">H<span>.</span></span><span>HireAgent <b>AI</b><small>PUBLIC DEMO</small></span></div><nav className="workspace-nav nav-open"><div className="side-label">EXPLORE</div><button className="nav selected" onClick={()=>setFilter('ALL')}>Overview / Jobs</button><button className="nav" onClick={()=>setFilter('REVIEW')}>Review queue</button><button className="nav" onClick={()=>setFilter('READY')}>Ready to apply</button><button className="nav" onClick={()=>setFilter('APPLIED')}>Application history</button></nav><div className="sidebar-bottom"><p>Fictional sample data only. No real applications or private records.</p><button onClick={onPrivate}>Owner login</button></div></aside><main><header><div className="eyebrow">HIREAGENT AI / PUBLIC DEMO</div><button onClick={onPrivate}>Private workspace</button></header><div className="hero"><div><div className="eyebrow">INTERACTIVE PROJECT DEMONSTRATION</div><h1>Your job search, organized.</h1><p>Explore job review, application tracking and draft preparation with fictional examples. Changes are temporary and never sent to a server.</p></div><button onClick={()=>{setJobs(initial);setDrafts({});setActive(1);setFilter('ALL')}}>Reset demo</button></div><div className="stats">{[['Saved jobs',jobs.length],['Needs review',jobs.filter(j=>j.status==='REVIEW').length],['Ready',jobs.filter(j=>j.status==='READY').length],['Sample submitted',jobs.filter(j=>j.status==='APPLIED').length]].map(([label,n])=><div className="stat" key={label}><span>{label}</span><strong>{n}</strong></div>)}</div><div className="jobs-layout"><section className="panel"><h2>Sample opportunities</h2>{jobs.filter(j=>filter==='ALL'||j.status===filter).map(j=><JobRow key={j.id} j={j} select={x=>setActive(x.id)} active={active}/>)}</section><section className="panel detail"><div className="eyebrow">FICTIONAL LISTING</div><h2>{current.title}</h2><p>{current.company} · {current.location}</p><p>Illustrative match score: {current.score}/100</p><label>Sample status<select value={current.status} onChange={e=>setJobs(old=>old.map(j=>j.id===active?{...j,status:e.target.value}:j))}>{STATUSES.map(x=><option key={x} value={x}>{LABELS[x]}</option>)}</select></label><label>Sample cover letter<textarea rows="8" value={drafts[active]||''} onChange={e=>setDrafts(old=>({...old,[active]:e.target.value}))}/></label><button className="primary" onClick={()=>setDrafts(old=>({...old,[active]:'Dear hiring team, I am interested in the '+current.title+' opportunity. My sample background includes relevant coursework and personal projects. I would welcome the opportunity to discuss how I could contribute. Thank you for your consideration.'}))}>Generate sample draft</button><p className="muted">Demo only. No employer is contacted and no application is submitted.</p></section></div><footer>HireAgent AI · React / Spring Boot / PostgreSQL · Public demo uses browser memory only</footer></main></div>;
+}
 function CloudGate(){
  const [authorized,setAuthorized]=useState(!import.meta.env.PROD);
+ const [privateMode,setPrivateMode]=useState(false);
  const [key,setKey]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -58,8 +65,9 @@ function CloudGate(){
   finally{setBusy(false);}
  }
  if(authorized)return <App/>;
+ if(!privateMode)return <PublicDemo onPrivate={()=>setPrivateMode(true)}/>;
  return <main className="recovery-screen" style={{maxWidth:520,margin:'12vh auto',padding:24}}>
-  <h1>HireAgent AI</h1><p>Private cloud workspace · review-only</p>
+  <button onClick={()=>{setKey('');setError('');setPrivateMode(false)}}>Back to public demo</button><h1>HireAgent AI</h1><p>Private cloud workspace · review-only</p>
   <p>Enter your access key from the service's <strong>HIREAGENT_CLOUD_TOKEN</strong> environment variable in Render. The key is kept only in this browser tab's memory.</p>
   <form onSubmit={unlock}><label>Access key<input type="password" autoComplete="off" required value={key} onChange={e=>setKey(e.target.value)} style={{display:'block',width:'100%',margin:'12px 0'}}/></label><button className="primary" disabled={busy}>{busy?'Checking…':'Unlock workspace'}</button></form>
   {error&&<p role="alert">{error}</p>}
