@@ -1,11 +1,11 @@
 server:
-  address: 127.0.0.1
-  port: 8080
+  address: ${HIREAGENT_BIND_ADDRESS:127.0.0.1}
+  port: ${PORT:8080}
   error:
     include-message: never
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/${POSTGRES_DB:hireagent}
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/${POSTGRES_DB:hireagent}
     username: ${POSTGRES_USER:hireagent}
     password: ${POSTGRES_PASSWORD}
   flyway:

@@ -23,11 +23,47 @@ return <div className="shell"><aside><a className="brand" href="#" onClick={e=>{
 {page==='Interview'&&<InterviewWorkspace jobs={jobs} profile={profile}/>}
 {page==='Recruiters'&&<RecruiterWorkspace jobs={jobs}/>}
 {page==='Settings'&&<div className="panel form"><h2>Approved resume facts</h2><p>Paste only facts from your approved resume. They remain in local browser storage unless you explicitly approve a private Briefing snapshot. Optional local AI uses a private authentication key; no external AI API is used.</p><textarea rows="12" maxLength={7000} value={profile} onChange={e=>setProfile(e.target.value)} placeholder="Education, verified skills, training, projects…"/><div className="actions"><button className="primary" onClick={()=>{localStorage.setItem('hireagent.facts',profile);setNotice('Resume facts saved locally.')}}>Save approved facts</button><button onClick={()=>{setProfile('');localStorage.removeItem('hireagent.facts');setNotice('Local resume facts removed. If enabled, disable and clear the Briefing snapshot separately.')}}>Clear facts</button></div><h2>Discovery sources</h2><p>Configure up to 50 verified public Greenhouse board tokens in the root .env file and restart the backend. Discovery uses heuristic role, experience and location checks; always verify eligibility before applying. LinkedIn, Indeed and Naukri are manual-link sources in this version.</p></div>}
-<footer>HireAgent AI · V16 · Local-first · Review only · No unattended applications</footer></main></div>}
+<footer>HireAgent AI · V17 Cloud · Review only · No unattended applications</footer></main></div>}
 function JobRow({j,select,active}){return <button className={'job '+(active===j.id?'active':'')} onClick={()=>select(j)}><span className="avatar">{j.company.slice(0,2).toUpperCase()}</span><span className="job-name"><strong>{j.title}</strong><small>{j.company} · {j.location}</small></span><span className="job-score">{j.score}<small>/100</small></span><span className="pill">{LABELS[j.status]}</span><span aria-hidden="true">›</span></button>}
 class AppBoundary extends React.Component{
  constructor(props){super(props);this.state={failed:false};}
  static getDerivedStateFromError(){return {failed:true};}
  render(){return this.state.failed?<main className="recovery-screen" role="alert"><h1>HireAgent could not render this view.</h1><p>Your saved data has not been cleared. Reload the app. If the problem continues, check the frontend log and browser console.</p><button onClick={()=>window.location.reload()}>Reload HireAgent</button></main>:this.props.children;}
 }
-createRoot(document.getElementById('root')).render(<AppBoundary><App/></AppBoundary>);
+
+/* Cloud access key is held only in this tab's memory. Never write it to localStorage. */
+let cloudAccessKey='';
+const nativeFetch=window.fetch.bind(window);
+window.fetch=(input,init={})=>{
+ const target=typeof input==='string'?input:(input instanceof URL?input.href:input?.url||'');
+ if(typeof target==='string'&&target.startsWith('/api/')){
+  const headers=new Headers(init.headers||(input instanceof Request?input.headers:undefined));
+  if(cloudAccessKey)headers.set('Authorization','Bearer '+cloudAccessKey);
+  return nativeFetch(input,{...init,headers,credentials:'omit'});
+ }
+ return nativeFetch(input,init);
+};
+function CloudGate(){
+ const [authorized,setAuthorized]=useState(!import.meta.env.PROD);
+ const [key,setKey]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ async function unlock(e){
+  e.preventDefault();setBusy(true);setError('');
+  try{
+   const r=await nativeFetch('/api/jobs',{headers:{Authorization:'Bearer '+key.trim()},credentials:'omit',cache:'no-store'});
+   if(!r.ok){setError(r.status===503?'Cloud access has not been configured by the owner.':'Incorrect access key. Check the Render environment setting.');return;}
+   cloudAccessKey=key.trim();setKey('');setAuthorized(true);
+  }catch{setError('Cannot reach the API service. Check its deployment status.')}
+  finally{setBusy(false);}
+ }
+ if(authorized)return <App/>;
+ return <main className="recovery-screen" style={{maxWidth:520,margin:'12vh auto',padding:24}}>
+  <h1>HireAgent AI</h1><p>Private cloud workspace · review-only</p>
+  <p>Enter your access key from the service's <strong>HIREAGENT_CLOUD_TOKEN</strong> environment variable in Render. The key is kept only in this browser tab's memory.</p>
+  <form onSubmit={unlock}><label>Access key<input type="password" autoComplete="off" required value={key} onChange={e=>setKey(e.target.value)} style={{display:'block',width:'100%',margin:'12px 0'}}/></label><button className="primary" disabled={busy}>{busy?'Checking…':'Unlock workspace'}</button></form>
+  {error&&<p role="alert">{error}</p>}
+  <p><small>Daily web reports are separate. Local AI, timed briefing, and Vite-only discovery integrations are not hosted here.</small></p>
+ </main>;
+}
+createRoot(document.getElementById('root')).render(<AppBoundary><CloudGate/></AppBoundary>);
