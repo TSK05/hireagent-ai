@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: hireagent-ai-cloud
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: deploy/cloud-v17
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: HIREAGENT_CLOUD
+        value: "true"
+      - key: HIREAGENT_BIND_ADDRESS
+        value: "0.0.0.0"
+      - key: HIREAGENT_CLOUD_TOKEN
+        generateValue: true
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: hireagent-ai-cloud-db
+          property: host
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: hireagent-ai-cloud-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: hireagent-ai-cloud-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: hireagent-ai-cloud-db
+          property: password
